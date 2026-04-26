@@ -25,6 +25,17 @@ if (strpos($foto_raw, 'http') === 0) {
     // Jika di DB cuma nama file, baru tambahkan foldernya
     $foto_display = "assets/img/" . $foto_raw;
 }
+$id_influencer = $_GET['id']; 
+
+// 1. Ambil data brands menggunakan variabel $inf (bukan $row)
+$brand_list = isset($inf['brands']) ? $inf['brands'] : ''; 
+
+// 2. Pecah string menjadi array, tapi cek dulu apakah ada isinya
+// Jika kosong, berikan array kosong [] agar count() tidak error
+$brands = (!empty($brand_list)) ? explode(',', $brand_list) : [];
+
+// Query untuk mengambil testimoni khusus influencer ini saja
+$query_testi = mysqli_query($conn, "SELECT * FROM testimoni WHERE influencer_id = '$id_influencer' ORDER BY tanggal DESC");
 ?>
 
 <style>
@@ -71,6 +82,42 @@ if (strpos($foto_raw, 'http') === 0) {
     cursor: pointer;
     transition: 0.3s;
 }
+
+
+.brand-history-card {
+    transition: all 0.3s ease;
+}
+.brand-history-card:hover {
+    background: rgba(255,255,255,0.04) !important;
+    transform: translateY(-5px);
+}
+.brand-badge {
+    transition: all 0.2s ease;
+    cursor: default;
+}
+.brand-badge:hover {
+    background: #6366f1 !important;
+    color: white !important;
+}
+/* line */
+/* Styling dasar untuk tab */
+.custom-tab {
+    position: relative;
+    transition: color 0.3s ease;
+    border-bottom: 3px solid transparent !important; /* Garis default transparan */
+}
+
+/* Saat tab aktif (di-klik) */
+.custom-tab.active {
+    color: #6366f1 !important; /* Warna teks biru */
+    border-bottom: 3px solid #6366f1 !important; /* Garis biru muncul */
+}
+
+/* Efek hover (saat kursor mendekat tapi belum klik) */
+.custom-tab:hover {
+    color: #6366f1;
+}
+
 
 .type-selector input[type="radio"]:checked + .type-label {
     border-color: #3b82f6;
@@ -129,15 +176,56 @@ if (strpos($foto_raw, 'http') === 0) {
     </div>
 
     <div class="mb-4">
-        <ul class="nav nav-tabs border-0 gap-4">
-            <li class="nav-item">
-                <a class="nav-link active fw-bold border-0 border-bottom border-primary border-3 bg-transparent text-primary" href="#">Tiktok</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link fw-bold text-muted border-0 bg-transparent" href="#">Rating</a>
-            </li>
-        </ul>
+    <ul class="nav nav-tabs border-0 gap-4" id="influencerTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold border-0 bg-transparent py-2 px-0 custom-tab" 
+                    id="tiktok-tab" data-bs-toggle="tab" data-bs-target="#tiktok-content" 
+                    type="button" role="tab" style="color: #6366f1;">
+                Tiktok
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-muted border-0 bg-transparent py-2 px-0 custom-tab" 
+                    id="rating-tab" data-bs-toggle="tab" data-bs-target="#rating-content" 
+                    type="button" role="tab">
+                Rating
+            </button>
+        </li>
+    </ul>
+</div>
+
+<div class="tab-content" id="myTabContent">
+    <div class="tab-pane fade show active" id="tiktok-content" role="tabpanel">
+        <p class="text-white-50 mt-3 small">Menampilkan portofolio konten TikTok...</p>
     </div>
+
+    <div class="tab-pane fade" id="rating-content" role="tabpanel">
+    <div class="mt-4">
+        <h6 class="fw-bold mb-3 text-white">Apa Kata Mereka?</h6>
+        
+        <?php 
+        if(mysqli_num_rows($query_testi) > 0) {
+            while($testi = mysqli_fetch_assoc($query_testi)) { 
+        ?>
+            <div class="card border-0 shadow-sm p-3 mb-3" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1) !important;">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold text-white"><?= $testi['nama_klien']; ?></span>
+                    <span class="text-warning">
+                        <?php for($i=1; $i<=$testi['bintang']; $i++) { echo "★"; } ?>
+                    </span>
+                </div>
+                <p class="small text-white-50 mb-0">"<?= $testi['ulasan']; ?>"</p>
+                <small class="text-muted" style="font-size: 10px;"><?= date('d M Y', strtotime($testi['tanggal'])); ?></small>
+            </div>
+        <?php 
+            } 
+        } else {
+            echo '<p class="text-white-50 small">Belum ada ulasan untuk influencer ini.</p>';
+        }
+        ?>
+    </div>
+</div>
+</div>
 
     <div class="row g-4">
         <div class="col-md-6">
@@ -250,9 +338,43 @@ if (strpos($foto_raw, 'http') === 0) {
                     <button type="button" onclick="sendToWA()" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow">Kirim ke WhatsApp</button>
                 </form>
             </div>
-        </div>
     </div>
+    </div> 
 </div>
+<div class="mt-5 mb-5 p-4 rounded-4 brand-history-card">
+    
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="text-white fw-bold mb-0 d-flex align-items-center">
+            <i class="fas fa-history text-primary me-2"></i> 
+            Brand History
+        </h6>
+        <span class="badge bg-primary-subtle text-primary small px-3 py-2">
+            <?= count($brands); ?> Brands
+        </span>
+    </div>
+
+    <p class="text-muted small mb-4">
+        Telah bekerja sama dengan berbagai brand ternama dalam kampanye digital:
+    </p>
+
+    <div class="d-flex flex-wrap gap-2 brand-list">
+        <?php 
+        $brand_list = $inf['brands']; 
+        $brands = explode(',', $brand_list); 
+        
+        foreach($brands as $brand) : 
+        ?>
+            <span class="brand-badge">
+                <i class="fas fa-check-circle me-1"></i> 
+                <?= trim($brand); ?>
+            </span>
+        <?php endforeach; ?>
+    </div>
+
+</div>
+
+<div class="row g-4"></div>
+
 
 <script>
 // Fungsi WhatsApp
@@ -266,7 +388,7 @@ function sendToWA() {
         return;
     }
 
-    const phone = "628123456789"; 
+    const phone = "+6285813613313"; 
     const message = `*REQUEST RATE CARD - KOLEJA*\n\n` +
                     `*Creator:* ${creator}\n` +
                     `*Layanan:* ${tipe}\n` +

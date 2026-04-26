@@ -269,9 +269,9 @@ $inv_no = "INV/" . date('Ymd') . "/KOLEJA/" . strtoupper(substr(md5(time()), 0, 
 
             <div class="brief-section mb-5">
                 <h6 class="fw-bold mb-3"><i class="fas fa-bullhorn me-2 text-success"></i> Campaign Brief & Instructions:</h6>
-                <p class="small mb-0" style="line-height: 1.8; font-style: italic; color: #000 !important;">
-                    "<?= nl2br($brief) ?>"
-                </p>
+    <p class="small text-dark mb-0" style="line-height:1.8;">
+    <?= nl2br(htmlspecialchars($_POST['brief'])) ?>
+</p>
             </div>
 
         <div class="footer-note">
